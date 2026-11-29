@@ -1,0 +1,9 @@
+# 密钥与私有材料，绝不提交
+.env
+deliverables/
+提交包/
+
+# 系统与缓存
+.DS_Store
+__pycache__/
+*.pyc

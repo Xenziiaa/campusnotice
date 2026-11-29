@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>CampusNotice · 校园通知智能解读助手</title>
+<meta name="description" content="把冗长的校园通知，自动变成清晰的摘要、关键时间、材料清单和待办事项。" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232563eb'/%3E%3Cpath d='M9 10h14M9 16h10M9 22h7' stroke='white' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E" />
+<link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+
+<svg class="sprite" aria-hidden="true">
+  <symbol id="i-doc" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></symbol>
+  <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M18.4 5.6l-2.8 2.8M8.4 15.6l-2.8 2.8"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6.5"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24"><path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></symbol>
+  <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 3l9.5 17H2.5z"/><path d="M12 9v5M12 17.2v.2"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v11"/><path d="M7.5 10.5L12 15l4.5-4.5"/><path d="M4 18.5V20h16v-1.5"/></symbol>
+  <symbol id="i-history" viewBox="0 0 24 24"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1"/><path d="M3 4v5h5"/><path d="M12 8v4.5l3 1.8"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v5h-5"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="12" r="4"/><path d="M12 12h9M18 12v3M15.5 12v2.5"/></symbol>
+</svg>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="logo" aria-hidden="true"><svg><use href="#i-doc"/></svg></div>
+    <div class="brand-text">
+      <h1>CampusNotice</h1>
+      <p>让每一份校园通知，都变成清晰的行动计划。</p>
+    </div>
+  </div>
+  <div class="topbar-actions">
+    <span id="statusChip" class="chip chip-muted">
+      <span class="dot"></span><span id="statusText">正在检测服务…</span>
+    </span>
+    <button id="btnHistory" class="btn ghost" type="button">
+      <svg class="ic"><use href="#i-history"/></svg>历史记录<span id="historyCount" class="badge">0</span>
+    </button>
+  </div>
+</header>
+
+<main class="layout">
+  <!-- 左：输入 -->
+  <section class="panel input-panel">
+    <div class="panel-head">
+      <h2>粘贴通知</h2>
+      <span class="hint">支持长文本 · 最多 20000 字</span>
+    </div>
+
+    <label class="sr-only" for="noticeInput">校园通知原文</label>
+    <textarea id="noticeInput" spellcheck="false"
+      placeholder="把学校发布的网页通知、公众号推文或群里的长消息，原样粘贴到这里。&#10;&#10;例如：关于开展××项目申报的通知……"></textarea>
+
+    <div class="input-meta">
+      <span id="charCount" class="counter">0 字</span>
+      <div class="input-tools">
+        <button id="btnExample" class="btn link" type="button">载入示例通知</button>
+        <button id="btnClear" class="btn link" type="button">清空</button>
+      </div>
+    </div>
+
+    <div id="configBanner" class="banner hidden">
+      <svg class="ic"><use href="#i-key"/></svg>
+      <div class="banner-body">
+        <strong>尚未配置 DeepSeek API Key</strong>
+        <p id="configHint">页面可以正常打开，但暂时无法进行真实 AI 分析。配置方法见下方说明。</p>
+        <details>
+          <summary>查看配置方法</summary>
+          <ol>
+            <li>打开项目文件夹 <code>campusnotice</code>，新建（或编辑）文件 <code>.env</code></li>
+            <li>写入一行：<code>DEEPSEEK_API_KEY=你的密钥</code></li>
+            <li>回到终端，按 <code>Ctrl+C</code> 停止服务，再执行 <code>python3 server.py</code></li>
+          </ol>
+        </details>
+      </div>
+    </div>
+
+    <div id="inputHint" class="inline-error hidden"></div>
+
+    <button id="btnAnalyze" class="btn primary block" type="button">
+      <svg class="ic"><use href="#i-spark"/></svg>
+      <span id="analyzeLabel">开始智能分析</span>
+      <kbd class="kbd">⌘↵</kbd>
+    </button>
+
+    <p class="privacy">
+      通知内容仅发送至 DeepSeek 用于本次分析；API Key 保存在服务端，不会出现在网页或浏览器请求中。
+    </p>
+  </section>
+
+  <!-- 右：结果 -->
+  <section class="panel result-panel">
+
+    <div id="stateEmpty" class="state">
+      <div class="state-icon"><svg><use href="#i-doc"/></svg></div>
+      <h3>请粘贴一份校园通知</h3>
+      <p>AI 将为你自动提取重要信息。</p>
+      <ul class="empty-list">
+        <li>通知摘要与适用对象</li>
+        <li>报名条件与所需材料</li>
+        <li>关键时间节点与操作流程</li>
+        <li>可直接勾选的待办事项</li>
+      </ul>
+    </div>
+
+    <div id="stateLoading" class="state hidden">
+      <div class="spinner" aria-hidden="true"></div>
+      <h3>正在分析通知</h3>
+      <p id="loadingText">正在读取通知内容…</p>
+      <p class="loading-elapsed"><span id="loadingElapsed">0.0</span> 秒</p>
+      <div class="skeleton">
+        <div class="sk-line w60"></div><div class="sk-line"></div><div class="sk-line w80"></div>
+        <div class="sk-grid"><div class="sk-card"></div><div class="sk-card"></div><div class="sk-card"></div><div class="sk-card"></div></div>
+      </div>
+    </div>
+
+    <div id="stateError" class="state hidden">
+      <div class="state-icon err"><svg><use href="#i-warn"/></svg></div>
+      <h3 id="errTitle">分析失败</h3>
+      <p id="errMessage"></p>
+      <p id="errAdvice" class="err-advice"></p>
+      <details id="errDetailWrap" class="err-detail hidden">
+        <summary>技术细节</summary>
+        <pre id="errDetail"></pre>
+      </details>
+      <div class="err-actions">
+        <button id="btnRetry" class="btn primary" type="button">
+          <svg class="ic"><use href="#i-refresh"/></svg>重试
+        </button>
+      </div>
+    </div>
+
+    <div id="resultRoot" class="result hidden">
+      <div class="result-head">
+        <div class="result-title-wrap">
+          <span class="eyebrow">分析结果</span>
+          <h2 id="rTitle"></h2>
+          <p id="rSummary" class="summary"></p>
+        </div>
+        <div class="result-actions">
+          <button id="btnCopy" class="btn subtle" type="button"><svg class="ic"><use href="#i-copy"/></svg>复制结果</button>
+          <button id="btnExportMd" class="btn subtle" type="button"><svg class="ic"><use href="#i-download"/></svg>导出 Markdown</button>
+          <button id="btnExportTxt" class="btn subtle" type="button"><svg class="ic"><use href="#i-download"/></svg>导出 TXT</button>
+        </div>
+      </div>
+      <div id="rMeta" class="result-meta"></div>
+
+      <div class="info-grid">
+        <article class="card">
+          <header><svg class="ic"><use href="#i-user"/></svg><h3>适用对象</h3></header>
+          <p id="cTarget" class="card-text"></p>
+        </article>
+        <article class="card">
+          <header><svg class="ic"><use href="#i-check"/></svg><h3>报名条件</h3></header>
+          <ul id="cRequirements" class="card-list"></ul>
+        </article>
+        <article class="card accent">
+          <header><svg class="ic"><use href="#i-clock"/></svg><h3>重要时间</h3></header>
+          <ul id="cDeadlines" class="deadline-list"></ul>
+        </article>
+        <article class="card">
+          <header><svg class="ic"><use href="#i-box"/></svg><h3>所需材料</h3></header>
+          <ul id="cMaterials" class="card-list"></ul>
+        </article>
+      </div>
+
+      <article class="card wide">
+        <header><svg class="ic"><use href="#i-list"/></svg><h3>操作流程</h3></header>
+        <ol id="cSteps" class="steps"></ol>
+      </article>
+
+      <article class="card wide">
+        <header>
+          <svg class="ic"><use href="#i-check"/></svg><h3>待办事项</h3>
+          <span id="taskProgress" class="progress-text"></span>
+        </header>
+        <ul id="cTasks" class="tasks"></ul>
+      </article>
+
+      <article class="card wide warn-card">
+        <header><svg class="ic"><use href="#i-warn"/></svg><h3>注意事项</h3></header>
+        <ul id="cWarnings" class="warn-list"></ul>
+      </article>
+    </div>
+  </section>
+</main>
+
+<div id="historyModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="historyTitle">
+  <div class="modal-card">
+    <div class="modal-head">
+      <h2 id="historyTitle">历史记录</h2>
+      <div class="modal-head-actions">
+        <button id="btnClearHistory" class="btn link danger" type="button">清空全部</button>
+        <button id="btnCloseHistory" class="btn icon" type="button" aria-label="关闭">
+          <svg class="ic"><use href="#i-close"/></svg>
+        </button>
+      </div>
+    </div>
+    <div id="historyBody" class="modal-body"></div>
+  </div>
+</div>
+
+<div id="toastRoot" class="toast-root" aria-live="polite"></div>
+
+<script src="./app.js"></script>
+</body>
+</html>
